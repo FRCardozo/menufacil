@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Banknote,
@@ -207,19 +207,8 @@ export function AdminOrdersPage() {
     }
   }, [sede.id, refreshPendingCount]);
 
-  const fetchSingleOrder = useCallback(async (orderId: string) => {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*, order_items(*)')
-      .eq('id', orderId)
-      .maybeSingle();
-
-    if (error) {
-      console.error(error.message, error.details);
-      return null;
-    }
-    return (data as OrderWithItems | null) ?? null;
-  }, []);
+  const fetchOrdersRef = useRef(fetchOrders);
+  fetchOrdersRef.current = fetchOrders;
 
   useEffect(() => {
     setLoading(true);
@@ -228,7 +217,7 @@ export function AdminOrdersPage() {
 
   useEffect(() => {
     const channel = supabase
-      .channel(`admin-orders-${sede.id}`)
+      .channel(`admin-orders-list-${sede.id}`)
       .on(
         'postgres_changes',
         {
@@ -238,27 +227,11 @@ export function AdminOrdersPage() {
           filter: `sede_id=eq.${sede.id}`,
         },
         (payload) => {
-          if (payload.eventType === 'INSERT' && payload.new) {
-            const inserted = payload.new as OrderWithItems;
-            void fetchSingleOrder(inserted.id).then((fullOrder) => {
-              const record = fullOrder ?? inserted;
-              setOrders((prev) => [
-                record,
-                ...prev.filter((o) => o.id !== record.id),
-              ]);
-            });
-            return;
-          }
-
-          if (payload.eventType === 'UPDATE' && payload.new) {
-            const updated = payload.new as OrderWithItems;
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === updated.id
-                  ? { ...o, ...updated, order_items: o.order_items }
-                  : o
-              )
-            );
+          if (
+            payload.eventType === 'INSERT' ||
+            payload.eventType === 'UPDATE'
+          ) {
+            void fetchOrdersRef.current();
           }
         }
       )
@@ -283,10 +256,21 @@ export function AdminOrdersPage() {
       )
       .subscribe();
 
+    const handleVisibilityOrOnline = () => {
+      if (document.visibilityState === 'visible' || navigator.onLine) {
+        void fetchOrdersRef.current();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
+
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
       void supabase.removeChannel(channel);
     };
-  }, [sede.id, fetchSingleOrder]);
+  }, [sede.id]);
 
   const handleAdvanceStatus = async (
     order: OrderWithItems,

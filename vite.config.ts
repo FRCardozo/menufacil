@@ -10,12 +10,13 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
+      manifestFilename: 'manifest.webmanifest',
       includeAssets: [
         'favicon.svg',
         'og-image.png',
         'icons/icon-192x192.png',
         'icons/icon-512x512.png',
-        'icons/icon-512x512-maskable.png',
+        'icons/icon-maskable-512x512.png',
       ],
       manifest: {
         name: 'Menú Digital — Pedidos Directos',
@@ -43,7 +44,7 @@ export default defineConfig({
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512x512-maskable.png',
+            src: '/icons/icon-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

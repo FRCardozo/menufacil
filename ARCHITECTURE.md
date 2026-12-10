@@ -82,7 +82,7 @@ menufacil/
 │   ├── icons/
 │   │   ├── icon-192x192.png
 │   │   ├── icon-512x512.png
-│   │   └── icon-512x512-maskable.png
+│   │   └── icon-maskable-512x512.png
 │   ├── favicon.svg
 │   └── og-image.png
 ├── src/

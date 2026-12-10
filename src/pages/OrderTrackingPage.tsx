@@ -463,7 +463,21 @@ export function OrderTrackingPage() {
       )
       .subscribe();
 
+    const handleVisibilityOrOnline = () => {
+      if (
+        document.visibilityState === 'visible' ||
+        navigator.onLine
+      ) {
+        void fetchTrackingDetails();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
+
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
       void supabase.removeChannel(channel);
     };
   }, [orderId, fetchTrackingDetails]);

@@ -328,7 +328,16 @@ export function CatalogPage() {
     let cancelled = false;
 
     const loadTrackingList = async () => {
-      const ids = savedOrders.map((o) => o.order_id);
+      const latestSavedOrders = getActiveOrdersBySede(sedeId);
+      if (latestSavedOrders.length === 0) {
+        activeOrderIdsRef.current = new Set();
+        setActiveOrdersList([]);
+        return;
+      }
+
+      const ids = latestSavedOrders.map((o) => o.order_id);
+      activeOrderIdsRef.current = new Set(ids);
+
       const { data, error } = await supabase
         .from('order_tracking')
         .select(
@@ -354,7 +363,7 @@ export function CatalogPage() {
         deliveryType: string;
       }[] = [];
 
-      for (const saved of savedOrders) {
+      for (const saved of latestSavedOrders) {
         const row = rowsMap.get(saved.order_id);
         if (!row || isTerminalStatus(row.status)) continue;
         nextList.push({
@@ -427,8 +436,19 @@ export function CatalogPage() {
       )
       .subscribe();
 
+    const handleVisibilityOrOnline = () => {
+      if (document.visibilityState === 'visible' || navigator.onLine) {
+        void loadTrackingList();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityOrOnline);
+    window.addEventListener('online', handleVisibilityOrOnline);
+
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', handleVisibilityOrOnline);
+      window.removeEventListener('online', handleVisibilityOrOnline);
       void supabase.removeChannel(channel);
     };
   }, [sede?.id]);
