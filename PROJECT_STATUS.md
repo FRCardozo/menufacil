@@ -13,11 +13,15 @@ Se completaron las capacidades PWA instalables (manifest, iconos PNG `192x192` /
   - Workbox `generateSW` con `globPatterns` para activos estáticos y `runtimeCaching`: `NetworkFirst` (timeout 4s) para consultas de catálogo (`sedes`, `categories`, `products`) y `CacheFirst` para imágenes públicas de Supabase Storage (`/storage/v1/object/public/`).
   - Corregido tipado `url.toString()` en `urlPattern` para compatibilidad estricta con `tsconfig.node.json`.
 - **Activos gráficos:**
-  - `public/icons/icon-192x192.png`, `public/icons/icon-512x512.png`, `public/icons/icon-512x512-maskable.png`.
+  - `public/icons/icon-192x192.png`, `public/icons/icon-512x512.png`, `public/icons/icon-maskable-512x512.png`.
   - `public/og-image.png` (`1280x640`) para vista previa en WhatsApp y redes.
-- **`index.html` y `vercel.json`:**
-  - Etiquetas Open Graph (`og:type`, `og:locale`, `og:title`, `og:description`, `og:image`), Twitter Card, `apple-touch-icon` y `theme-color`.
-  - `vercel.json` con rewrites SPA hacia `/index.html` y headers de caché adecuados para `sw.js`, `manifest.webmanifest` e `/icons/*`.
+- **`index.html`, `src/main.tsx` y `vercel.json`:**
+  - Etiquetas Open Graph (`og:type`, `og:locale`, `og:title`, `og:description`, `og:image`), Twitter Card, `<link rel="manifest" href="/manifest.webmanifest" />`, `apple-touch-icon` y `theme-color`.
+  - `src/main.tsx`: listener global `vite:preloadError` que recarga automáticamente la página ante despliegues con hashes nuevos de chunks lazy.
+  - `vite.config.ts` (`workbox`): habilitados `cleanupOutdatedCaches: true`, `skipWaiting: true` y `clientsClaim: true` + `manifestFilename: 'manifest.webmanifest'`.
+  - `vercel.json`: negative lookahead en `rewrites` para no interceptar `/icons/`, `/assets/`, `/manifest.webmanifest`, `/sw.js`, `/registerSW.js`, `/workbox-*`, `/favicon.svg`, `/og-image.png`; y cabeceras `"Cache-Control": "no-cache, no-store, must-revalidate"` en `/index.html`, `/sw.js`, `/registerSW.js` y `/manifest.webmanifest`.
+- **Sincronización en vivo tras reconexión / foco:**
+  - `OrderTrackingPage.tsx`, `CatalogPage.tsx` y `AdminOrdersPage.tsx`: listeners `visibilitychange` y `online` para refrescar estado al volver a la app o recuperar señal, y canal Realtime dedicado `admin-orders-list-${sede.id}` en `AdminOrdersPage.tsx`.
 
 ### Tarea 2 — Tablero de Métricas (`/admin/metricas`)
 - **`src/pages/admin/AdminMetricsPage.tsx`:** Conectado vía `React.lazy` + `Suspense` en `src/App.tsx` bajo `/admin/metricas` y accesible desde la nueva pestaña **Métricas** en `src/pages/admin/AdminLayout.tsx`.
@@ -36,20 +40,20 @@ Se completaron las capacidades PWA instalables (manifest, iconos PNG `192x192` /
 
 ### Archivos creados y modificados en Sprint 4
 - **Creados:**
-  - `public/icons/icon-192x192.png`, `public/icons/icon-512x512.png`, `public/icons/icon-512x512-maskable.png`, `public/og-image.png`
+  - `public/icons/icon-192x192.png`, `public/icons/icon-512x512.png`, `public/icons/icon-maskable-512x512.png`, `public/og-image.png`
   - `src/lib/orderHelpers.ts`
   - `src/pages/admin/AdminMetricsPage.tsx`
   - `tests/cartStore.test.ts`, `tests/formatAndTotals.test.ts`, `tests/orderTransitionsAndWhatsApp.test.ts`
   - `vercel.json`, `vitest.config.ts`
 - **Modificados:**
-  - `package.json`, `vite.config.ts`, `index.html`, `src/App.tsx`, `src/types/database.ts`, `src/pages/admin/AdminLayout.tsx`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`
+  - `package.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/types/database.ts`, `src/pages/CatalogPage.tsx`, `src/pages/OrderTrackingPage.tsx`, `src/pages/admin/AdminLayout.tsx`, `src/pages/admin/AdminOrdersPage.tsx`, `ARCHITECTURE.md`, `PROJECT_STATUS.md`
 
 ### Verificación Final (Vitest + Build de Producción)
 - **`npm test` (`vitest run`):** **3 archivos de prueba, 13/13 pruebas en verde** (`tests/orderTransitionsAndWhatsApp.test.ts` 5/5, `tests/formatAndTotals.test.ts` 4/4, `tests/cartStore.test.ts` 4/4).
 - **`npm run build` (`tsc -b && vite build`):** **Exit code `0`**, sin errores ni advertencias:
-  - Chunk inicial cliente (`dist/assets/index-7CUDX7YY.js`): **`480.24 kB`** (`138.11 kB` gzip) < `500 kB`.
-  - Chunks lazy destacados: `AdminMetricsPage` (`13.35 kB`), `AdminSettingsPage` (`13.36 kB`), `AdminOrdersPage` (`16.45 kB`), `AdminLayout` (`16.79 kB`), `OrderTrackingPage` (`24.00 kB`), `AdminMenuPage` (`26.33 kB`), `CheckoutForm` (`106.97 kB`).
-  - PWA generada: `dist/sw.js`, `dist/workbox-f641ca17.js`, `dist/registerSW.js`, `dist/manifest.webmanifest` (`precache 34 entries`, `857.21 KiB`).
+  - Chunk inicial cliente (`dist/assets/index-dz4AQehJ.js`): **`480.67 kB`** (`138.27 kB` gzip) < `500 kB`.
+  - Chunks lazy destacados: `AdminMetricsPage` (`13.35 kB`), `AdminSettingsPage` (`13.36 kB`), `AdminOrdersPage` (`16.37 kB`), `AdminLayout` (`16.79 kB`), `OrderTrackingPage` (`24.24 kB`), `AdminMenuPage` (`26.33 kB`), `CheckoutForm` (`106.97 kB`).
+  - PWA generada: `dist/sw.js`, `dist/workbox-f641ca17.js`, `dist/registerSW.js`, `dist/manifest.webmanifest` (`precache 34 entries`, `857.85 KiB`).
 
 ---
 
