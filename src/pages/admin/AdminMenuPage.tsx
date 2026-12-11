@@ -377,8 +377,8 @@ export function AdminMenuPage() {
           : null,
       image_url: productForm.image_url.trim() || null,
       quick_notes:
-        productForm.quick_notes.length > 0 ? productForm.quick_notes : null,
-      extras: productForm.extras.length > 0 ? productForm.extras : null,
+        productForm.quick_notes.length > 0 ? productForm.quick_notes : [],
+      extras: productForm.extras.length > 0 ? productForm.extras : [],
       stock_quantity: numericStock,
       low_stock_threshold: numericThreshold,
       track_inventory: productForm.track_inventory,
